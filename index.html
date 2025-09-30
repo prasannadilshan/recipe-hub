@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Share & Taste — Recipe Sharing</title>
+  <style>
+    :root{
+      --bg:#0f1724; --card:#0b1220; --accent:#ff6b6b; --muted:#94a3b8; --glass: rgba(255,255,255,0.03);
+      --radius:12px; --gap:18px;
+    }
+    *{box-sizing:border-box}
+    body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial; margin:0; color:#e6eef8; background:linear-gradient(180deg,#071025 0%, #051026 100%); padding:24px}
+    header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+    .brand{display:flex;align-items:center;gap:10px}
+    .logo{width:44px;height:44px;border-radius:10px;background:linear-gradient(135deg,var(--accent),#ffa94d);display:flex;align-items:center;justify-content:center;font-weight:700;color:#08121a}
+    h1{font-size:1.2rem;margin:0}
+    p.lead{margin:0;color:var(--muted);font-size:0.92rem}
+
+    .controls{display:flex;gap:12px;align-items:center}
+    input[type=search]{background:var(--glass);border:1px solid rgba(255,255,255,0.03);padding:10px 12px;border-radius:10px;color:var(--muted);min-width:220px}
+    select, button{padding:10px 12px;border-radius:10px;border:none;background:var(--accent);color:#07121a;font-weight:600;cursor:pointer}
+    button.ghost{background:transparent;border:1px solid rgba(255,255,255,0.06);color:var(--muted)}
+
+    main{display:grid;grid-template-columns:320px 1fr;gap:24px}
+
+    /* Sidebar form */
+    .sidebar{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); padding:16px;border-radius:var(--radius);border:1px solid rgba(255,255,255,0.03)}
+    label{display:block;font-size:0.85rem;color:var(--muted);margin-top:10px}
+    input[type=text], textarea{width:100%;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,0.03);background:#061021;color:#e6eef8}
+    textarea{min-height:90px;resize:vertical}
+    .small{font-size:0.82rem;color:var(--muted)}
+
+    /* Grid of recipes */
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:18px}
+    .card{background:var(--card);padding:12px;border-radius:14px;border:1px solid rgba(255,255,255,0.03);box-shadow:0 6px 20px rgba(2,6,23,0.6);display:flex;flex-direction:column;gap:8px}
+    .thumb{height:120px;border-radius:10px;background-size:cover;background-position:center}
+    .tags{display:flex;gap:8px;flex-wrap:wrap}
+    .tag{background:rgba(255,255,255,0.03);padding:6px 8px;border-radius:999px;font-size:0.78rem;color:var(--muted)}
+    .meta{display:flex;justify-content:space-between;align-items:center}
+    .title{font-weight:700}
+    .actions{display:flex;gap:8px}
+    .icon-btn{background:transparent;border:1px solid rgba(255,255,255,0.03);padding:6px 8px;border-radius:8px;cursor:pointer;color:var(--muted)}
+
+    /* Modal */
+    .modal-backdrop{position:fixed;inset:0;background:rgba(2,6,23,0.6);display:none;align-items:center;justify-content:center;padding:20px}
+    .modal{background:linear-gradient(180deg,#071226 0%, #081426 100%);width:100%;max-width:780px;border-radius:12px;padding:18px;border:1px solid rgba(255,255,255,0.04);}
+    .modal h2{margin:0 0 6px}
+    .modal .content{display:grid;grid-template-columns:1fr 280px;gap:12px}
+    .modal .content img{width:100%;border-radius:10px}
+    .close{background:transparent;border:none;color:var(--muted);font-weight:700;cursor:pointer}
+
+    footer{margin-top:18px;color:var(--muted);font-size:0.85rem}
+
+    @media (max-width:900px){main{grid-template-columns:1fr} .content{grid-template-columns:1fr} .sidebar{order:2}}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo">ST</div>
+      <div>
+        <h1>Share & Taste</h1>
+        <p class="lead">A simple recipe sharing demo (HTML/CSS/JS)</p>
+      </div>
+    </div>
+
+    <div class="controls">
+      <input id="search" type="search" placeholder="Search recipes or ingredients..." />
+      <select id="tagFilter">
+        <option value="">All tags</option>
+      </select>
+      <button id="reset" class="ghost">Reset</button>
+    </div>
+  </header>
+
+  <main>
+    <aside class="sidebar">
+      <h3>Add a Recipe</h3>
+      <p class="small">Fill in details and click <strong>Add</strong>. Recipes are stored in your browser (localStorage).</p>
+      <label>Title<input id="title" type="text" placeholder="E.g. Mango Salsa"/></label>
+      <label>Image URL<input id="image" type="text" placeholder="https://... (optional)"/></label>
+      <label>Tags (comma separated)<input id="tags" type="text" placeholder="dessert, vegan"/></label>
+      <label>Ingredients<textarea id="ingredients" placeholder="List ingredients, one per line"></textarea></label>
+      <label>Steps<textarea id="steps" placeholder="Describe the steps"></textarea></label>
+      <div style="display:flex;gap:8px;margin-top:12px">
+        <button id="add">Add Recipe</button>
+        <button id="clear" class="ghost">Clear</button>
+      </div>
+
+      <hr style="margin:14px 0;border-color:rgba(255,255,255,0.03)"/>
+      <h4>Your Recipes</h4>
+      <p class="small">Click a card to view details. Use search and tag filter to find recipes quickly.</p>
+    </aside>
+
+    <section>
+      <div id="grid" class="grid" aria-live="polite"></div>
+      <footer>Built with ❤️ — demo only. Want features like accounts, uploads, or comments? I can add them.</footer>
+    </section>
+  </main>
+
+  <!-- Modal -->
+  <div id="backdrop" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal" role="document">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <div>
+          <h2 id="m-title">Recipe</h2>
+          <div id="m-tags" class="tags" style="margin-top:6px"></div>
+        </div>
+        <div>
+          <button class="close" id="closeBtn">Close ✕</button>
+        </div>
+      </div>
+      <div class="content">
+        <div>
+          <img id="m-img" src="" alt="Recipe image" />
+          <h3>Ingredients</h3>
+          <ul id="m-ings"></ul>
+          <h3>Steps</h3>
+          <div id="m-steps"></div>
+        </div>
+        <aside style="background:var(--glass);padding:12px;border-radius:10px">
+          <div class="meta">
+            <div class="small">Likes <span id="m-likes">0</span></div>
+            <div class="actions">
+              <button id="likeBtn" class="icon-btn">Like</button>
+              <button id="copyBtn" class="icon-btn">Copy</button>
+            </div>
+          </div>
+          <p class="small" style="margin-top:12px">You can copy the recipe text to clipboard or like it (local only).</p>
+        </aside>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* Minimal JS to manage recipes in localStorage and UI interactions */
+    const grid = document.getElementById('grid');
+    const titleIn = document.getElementById('title');
+    const imageIn = document.getElementById('image');
+    const tagsIn = document.getElementById('tags');
+    const ingsIn = document.getElementById('ingredients');
+    const stepsIn = document.getElementById('steps');
+    const addBtn = document.getElementById('add');
+    const clearBtn = document.getElementById('clear');
+    const search = document.getElementById('search');
+    const tagFilter = document.getElementById('tagFilter');
+    const resetBtn = document.getElementById('reset');
+
+    const backdrop = document.getElementById('backdrop');
+    const mTitle = document.getElementById('m-title');
+    const mTags = document.getElementById('m-tags');
+    const mImg = document.getElementById('m-img');
+    const mIngs = document.getElementById('m-ings');
+    const mSteps = document.getElementById('m-steps');
+    const mLikes = document.getElementById('m-likes');
+    const likeBtn = document.getElementById('likeBtn');
+    const copyBtn = document.getElementById('copyBtn');
+    const closeBtn = document.getElementById('closeBtn');
+
+    let recipes = JSON.parse(localStorage.getItem('recipes')||'[]');
+    let activeRecipe = null;
+
+    function save(){ localStorage.setItem('recipes', JSON.stringify(recipes)); }
+
+    function renderTagsSelect(){
+      const all = new Set(); recipes.forEach(r=>r.tags.forEach(t=>all.add(t)));
+      tagFilter.innerHTML = '<option value="">All tags</option>' + [...all].map(t=>`<option value="${t}">${t}</option>`).join('');
+    }
+
+    function renderGrid(){
+      const q = search.value.trim().toLowerCase();
+      const tag = tagFilter.value;
+      grid.innerHTML = '';
+      const filtered = recipes.filter(r=>{
+        if(tag && !r.tags.includes(tag)) return false;
+        if(!q) return true;
+        return r.title.toLowerCase().includes(q) || r.ingredients.join('\n').toLowerCase().includes(q) || r.tags.join(' ').toLowerCase().includes(q);
+      });
+      if(filtered.length===0){ grid.innerHTML = '<div style="grid-column:1/-1;color:var(--muted);padding:24px;border-radius:10px;background:rgba(255,255,255,0.02)">No recipes yet. Add your first!</div>'; return }
+
+      filtered.forEach((r, i)=>{
+        const card = document.createElement('article'); card.className='card';
+        const thumb = document.createElement('div'); thumb.className='thumb'; thumb.style.backgroundImage = `url('${r.image || 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600"><rect width="100%" height="100%" fill="%23081226"/><text x="50%" y="50%" fill="%23ffffff" font-size="24" text-anchor="middle" dominant-baseline="middle">No+Image</text></svg>'}')`;
+        const t = document.createElement('div'); t.innerHTML = `<div class="title">${escapeHtml(r.title)}</div><div class="small" style="color:var(--muted);margin-top:6px">${escapeHtml(r.tags.join(', '))}</div>`;
+        const meta = document.createElement('div'); meta.className='meta';
+        const btns = document.createElement('div'); btns.className='actions';
+        const view = document.createElement('button'); view.className='icon-btn'; view.textContent='View'; view.addEventListener('click', ()=> openModal(r));
+        const del = document.createElement('button'); del.className='icon-btn'; del.textContent='Delete'; del.addEventListener('click', ()=>{ if(confirm('Delete this recipe?')){ recipes.splice(recipes.indexOf(r),1); save(); renderGrid(); renderTagsSelect(); }});
+        btns.append(view, del);
+        meta.append(btns);
+        card.append(thumb, t, meta);
+        grid.appendChild(card);
+      });
+    }
+
+    function escapeHtml(s){ return String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'); }
+
+    function openModal(r){ activeRecipe = r; mTitle.textContent = r.title; mImg.src = r.image || 'https://via.placeholder.com/600x400?text=No+Image';
+      mTags.innerHTML = r.tags.map(t=>`<span class="tag">${t}</span>`).join('');
+      mIngs.innerHTML = r.ingredients.map(i=>`<li>${escapeHtml(i)}</li>`).join('');
+      mSteps.innerHTML = r.steps.split('\n').map(s=>`<p style="margin:6px 0">${escapeHtml(s)}</p>`).join('');
+      mLikes.textContent = r.likes||0;
+      backdrop.style.display='flex';
+    }
+
+    function closeModal(){ backdrop.style.display='none'; activeRecipe=null; }
+
+    likeBtn.addEventListener('click', ()=>{
+      if(!activeRecipe) return; activeRecipe.likes = (activeRecipe.likes||0)+1; mLikes.textContent = activeRecipe.likes; save(); renderGrid();
+    });
+    copyBtn.addEventListener('click', ()=>{
+      if(!activeRecipe) return; const text = `${activeRecipe.title}\n\nIngredients:\n${activeRecipe.ingredients.join('\n')}\n\nSteps:\n${activeRecipe.steps}`;
+      navigator.clipboard?.writeText(text).then(()=> alert('Copied to clipboard!'), ()=> alert('Copy failed'));
+    });
+
+    closeBtn.addEventListener('click', closeModal);
+    backdrop.addEventListener('click', (e)=>{ if(e.target===backdrop) closeModal(); });
+
+    addBtn.addEventListener('click', ()=>{
+      const title = titleIn.value.trim(); if(!title){ alert('Give the recipe a title'); return }
+      const recipe = { id:Date.now(), title, image: imageIn.value.trim(), tags: tagsIn.value.split(',').map(t=>t.trim()).filter(Boolean), ingredients: ingsIn.value.split('\n').map(s=>s.trim()).filter(Boolean), steps: stepsIn.value.trim(), likes:0 };
+      recipes.unshift(recipe); save(); renderGrid(); renderTagsSelect();
+      // clear inputs
+      titleIn.value=''; imageIn.value=''; tagsIn.value=''; ingsIn.value=''; stepsIn.value='';
+    });
+
+    clearBtn.addEventListener('click', ()=>{ if(confirm('Clear all input fields?')){ titleIn.value=''; imageIn.value=''; tagsIn.value=''; ingsIn.value=''; stepsIn.value=''; }});
+    search.addEventListener('input', renderGrid);
+    tagFilter.addEventListener('change', renderGrid);
+    resetBtn.addEventListener('click', ()=>{ search.value=''; tagFilter.value=''; renderGrid(); });
+
+    // initial demo recipes if none exist
+    if(recipes.length===0){ recipes = [
+      {id:1,title:'Mango Salsa',image:'https://images.unsplash.com/photo-1568605114967-8130f3a36994?w=1200&q=80',tags:['vegan','side'],ingredients:['2 mangoes, diced','1/2 red onion, chopped','1 lime, juiced','handful cilantro','salt to taste'],steps:'Mix all ingredients. Chill 15 minutes. Serve with chips.',likes:5},
+      {id:2,title:'Chocolate Mug Cake',image:'https://images.unsplash.com/photo-1604908554023-0c5d1f3f0cfb?w=1200&q=80',tags:['dessert','quick'],ingredients:['4 tbsp flour','3 tbsp sugar','2 tbsp cocoa powder','1 egg','3 tbsp milk','2 tbsp oil'],steps:'Mix dry ingredients. Add wet ingredients. Microwave 90 seconds.',likes:3}
+    ]; save(); }
+
+    renderTagsSelect(); renderGrid();
+  </script>
+</body>
+</html>
